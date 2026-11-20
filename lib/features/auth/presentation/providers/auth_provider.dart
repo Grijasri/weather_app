@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -15,8 +14,6 @@ class AuthProvider extends ChangeNotifier {
   Future<void> initialize() async {
     await _authRepository.initializeGoogleSignIn();
   }
-
-  // Google Sign-In
   Future<bool> signInWithGoogle() async {
     try {
       isLoading = true;
@@ -34,8 +31,6 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-  // Create new account
   Future<bool> createAccount(String email, String password) async {
     try {
       isLoading = true;
@@ -53,8 +48,31 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+  Future<bool> createAccountWithUsername(
+      String username,
+      String email,
+      String password,
+      ) async {
+    try {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
 
-  // Login with email and password
+      await _authRepository.createAccountWithUsername(
+        username,
+        email,
+        password,
+      );
+
+      return true;
+    } catch (e) {
+      errorMessage = e.toString();
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
   Future<bool> loginWithEmail(String email, String password) async {
     try {
       isLoading = true;
@@ -72,10 +90,30 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+  Future<bool> loginWithUsername(
+      String username,
+      String password,
+      ) async {
+    try {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
 
-  // Logout
+      await _authRepository.loginWithUsername(username, password);
+
+      return true;
+    } catch (e) {
+      errorMessage = e.toString();
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> signOut() async {
     await _authRepository.signOut();
     notifyListeners();
   }
 }
+
