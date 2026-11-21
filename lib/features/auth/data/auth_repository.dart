@@ -133,5 +133,11 @@ class AuthRepository {
 
   Stream<User?> get authStateChanges =>
       _firebaseAuth.authStateChanges();
+  // Send password reset email
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _firebaseAuth.sendPasswordResetEmail(
+      email: email.trim(),
+    );
+  }
 }
 

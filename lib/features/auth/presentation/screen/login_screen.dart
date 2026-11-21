@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import 'package:weather_app/app/routes/app_routes.dart';
 import 'package:weather_app/features/auth/presentation/providers/auth_provider.dart';
 
@@ -14,7 +13,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final usernameOrEmailController = TextEditingController();
   final passwordController = TextEditingController();
-
+  final resetEmailController = TextEditingController();
   Future<void> login() async {
     final usernameOrEmail = usernameOrEmailController.text.trim();
     final password = passwordController.text;
@@ -45,7 +44,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (!mounted) return;
-
     if (success) {
       Navigator.pushReplacementNamed(
         context,
@@ -62,6 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // Login using Google
   Future<void> googleLogin() async {
     final authProvider = context.read<AuthProvider>();
 
@@ -85,10 +84,80 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> forgotPassword() async {
+    resetEmailController.clear();
+
+    final email = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Forgot Password?'),
+          content: TextField(
+            controller: resetEmailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: 'Registered Email',
+              hintText: 'Enter your email address',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.email),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final enteredEmail =
+                resetEmailController.text.trim();
+
+                if (enteredEmail.isEmpty ||
+                    !enteredEmail.contains('@')) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please enter a valid email'),
+                    ),
+                  );
+                  return;
+                }
+
+                Navigator.pop(dialogContext, enteredEmail);
+              },
+              child: const Text('Send Link'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || email == null) return;
+
+    final authProvider = context.read<AuthProvider>();
+
+    final success =
+    await authProvider.sendPasswordResetEmail(email);
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Password reset email sent. Check your inbox.'
+              : 'Unable to send reset email. Please try again.',
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     usernameOrEmailController.dispose();
     passwordController.dispose();
+    resetEmailController.dispose();
     super.dispose();
   }
 
@@ -135,7 +204,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
 
             const SizedBox(height: 16),
-
             TextField(
               controller: passwordController,
               obscureText: true,
@@ -145,9 +213,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 prefixIcon: Icon(Icons.lock),
               ),
             ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: authProvider.isLoading
+                    ? null
+                    : forgotPassword,
+                child: const Text('Forgot Password?'),
+              ),
+            ),
 
-            const SizedBox(height: 24),
-
+            const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -159,22 +235,20 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
 
             const SizedBox(height: 16),
-
             const Text('OR'),
-
             const SizedBox(height: 16),
-
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: authProvider.isLoading ? null : googleLogin,
+                onPressed: authProvider.isLoading
+                    ? null
+                    : googleLogin,
                 icon: const Icon(Icons.g_mobiledata),
                 label: const Text('Continue with Google'),
               ),
             ),
 
             const SizedBox(height: 20),
-
             TextButton(
               onPressed: () {
                 Navigator.pushNamed(context, '/signup');
@@ -189,5 +263,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-
-

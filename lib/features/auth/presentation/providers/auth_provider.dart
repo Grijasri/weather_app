@@ -110,7 +110,23 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+  Future<bool> sendPasswordResetEmail(String email) async {
+    try {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
 
+      await _authRepository.sendPasswordResetEmail(email);
+
+      return true;
+    } catch (e) {
+      errorMessage = e.toString();
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
   Future<void> signOut() async {
     await _authRepository.signOut();
     notifyListeners();
