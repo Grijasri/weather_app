@@ -60,7 +60,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Login using Google
   Future<void> googleLogin() async {
     final authProvider = context.read<AuthProvider>();
 
@@ -193,7 +192,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
 
             const SizedBox(height: 30),
-
             TextField(
               controller: usernameOrEmailController,
               decoration: const InputDecoration(
@@ -202,7 +200,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 prefixIcon: Icon(Icons.person),
               ),
             ),
-
             const SizedBox(height: 16),
             TextField(
               controller: passwordController,
