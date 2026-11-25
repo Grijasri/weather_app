@@ -42,6 +42,8 @@ dependencies:
   firebase_auth: ^7.1.0
   google_sign_in: ^7.2.0
   cloud_firestore: ^7.2.0
+  go_router: ^18.1.4
+  country_picker: ^2.0.28
 
 dev_dependencies:
   flutter_test:

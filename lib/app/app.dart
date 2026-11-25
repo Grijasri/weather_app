@@ -1,40 +1,42 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
-import 'package:weather_app/features/auth/presentation/providers/auth_provider.dart';
-import 'package:weather_app/features/auth/presentation/screen/login_screen.dart';
-import 'package:weather_app/features/auth/presentation/screen/signup_screen.dart';
-import 'package:weather_app/features/weather/presentation/weather_provider.dart';
-import 'package:weather_app/features/weather/presentation/weather_screen.dart';
-
-import 'routes/app_routes.dart';
+import 'routes/app_router.dart';
+import 'app_keys.dart';
+import '../features/auth/presentation/providers/auth_provider.dart';
+import '../features/weather/presentation/weather_provider.dart';
+import '../features/profile/presentation/profile_provider.dart';
+import '../features/calendar/presentation/providers/calendar_provider.dart';
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final AuthProvider authProvider;
+
+  const MyApp({
+    super.key,
+    required this.authProvider,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider.value(
+          value: authProvider,
+        ),
         ChangeNotifierProvider(
           create: (_) => WeatherProvider(),
         ),
         ChangeNotifierProvider(
-          create: (_) => AuthProvider()..initialize(),
+          create: (_) => ProfileProvider(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => CalendarProvider(),
         ),
       ],
-      child: MaterialApp(
+      child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
-        title: 'Weather App',
-        initialRoute: AppRoutes.login,
-        routes: {
-          AppRoutes.login: (context) => const LoginScreen(),
-          AppRoutes.signup: (context) => const SignupScreen(),
-          AppRoutes.weather: (context) => const WeatherScreen(),
-        },
+        scaffoldMessengerKey: appScaffoldMessengerKey,
+        routerConfig: appRouter,
       ),
     );
   }
 }
-

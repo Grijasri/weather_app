@@ -1,151 +1,164 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import 'weather_provider.dart';
+import 'package:weather_app/features/auth/presentation/providers/auth_provider.dart';
+import 'package:weather_app/features/calendar/presentation/calendar_screen.dart';
 
- class WeatherScreen extends StatefulWidget {
-   const WeatherScreen({super.key});
+class WeatherScreen extends StatefulWidget {
+  const WeatherScreen({super.key});
 
-   @override
-   State<WeatherScreen> createState() => _WeatherScreenState();
+  @override
+  State<WeatherScreen> createState() => _WeatherScreenState();
 }
-   class _WeatherScreenState extends State<WeatherScreen> {
-   @override
-   void initState() {
-      super.initState();
 
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        context.read<WeatherProvider>().fetchWeather();
-     });
-   }
-   void logout() {
-     Navigator.pushNamedAndRemoveUntil(
-    context,
-    '/',
-        (route) => false,
-  );
-}
+class _WeatherScreenState extends State<WeatherScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<WeatherProvider>().fetchWeather();
+    });
+  }
+
+  Future<void> logout() async {
+    await context.read<AuthProvider>().signOut();
+
+    if (!mounted) return;
+
+    context.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
-  final provider = context.watch<WeatherProvider>();
+    final weatherProvider = context.watch<WeatherProvider>();
+    final weather = weatherProvider.weather;
 
-  return Scaffold(
-     appBar: AppBar(
-     title: const Text('Weather App'),
-     backgroundColor: Colors.blue,
-     foregroundColor: Colors.white,
-    actions: [
-      IconButton(
-       onPressed: provider.isLoading
-     ? null
-      : provider.fetchWeather,
-      icon: const Icon(Icons.refresh),
-      tooltip: 'Refresh Weather',
-  ),
-     IconButton(
-         onPressed: logout,
-         icon: const Icon(Icons.logout),
-             tooltip: 'Logout',
-         ),
-     ],
-  ),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Weather App'),
+        centerTitle: true,
+        actions: [
+
+          // Google Calendar navigation
+          IconButton(
+            tooltip: 'Google Calendar',
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CalendarScreen(),
+                ),
+              );
+            },
+          ),
+
+          // Profile navigation
+          IconButton(
+            tooltip: 'My Profile',
+            icon: const Icon(Icons.person),
+            onPressed: () {
+              context.push('/profile');
+            },
+          ),
+
+          // Logout
+          IconButton(
+            tooltip: 'Logout',
+            icon: const Icon(Icons.logout),
+            onPressed: logout,
+          ),
+        ],
+      ),
 
       body: Center(
-           child: provider.isLoading
-          ? const Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-         children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 15),
-            Text('Detecting your location...'),
-            ],
-      )
-
-    : provider.error != null
-        ? Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-        const Icon(
-          Icons.location_off,
-          size: 60,
-          color: Colors.red,
-        ),
-        const SizedBox(height: 15),
-        Text(
-           provider.error!,
-           textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 15),
-        ElevatedButton(
-           onPressed: provider.fetchWeather,
-           child: const Text('Try Again'),
-        ),],
-           )
-
-    : provider.weather == null
-   ? const Text('No weather data available')
-
-    : Column(
+        child: weatherProvider.isLoading
+            ? const CircularProgressIndicator()
+            : weatherProvider.error != null
+            ? Column(
           mainAxisAlignment: MainAxisAlignment.center,
-           children: [
-             const Icon(
-             Icons.location_on,
-             color: Colors.red,
-              size: 35,
-          ),
-           Text(
-              provider.weather!.city,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
-          ),
-          ),
-
-          const SizedBox(height: 20),
-
-          const Icon(
-            Icons.wb_sunny,
-            size: 100,
-            color: Colors.orange,
-          ),
-
-            const SizedBox(height: 10),
-
-            Text(
-               '${provider.weather!.temperature.toStringAsFixed(1)}°C',
-                style: const TextStyle(
-                fontSize: 45,
-                fontWeight: FontWeight.bold,
-              ),
+          children: [
+            Text(weatherProvider.error!),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: weatherProvider.fetchWeather,
+              child: const Text('Retry'),
             ),
-
-            Text(
-               provider.weather!.description,
-               style: const TextStyle(fontSize: 20),
-            ),
-
-            const SizedBox(height: 25),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                const Icon(
-                Icons.water_drop,
+          ],
+        )
+            : weather == null
+            ? const Text('No weather data available')
+            : Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.cloud,
+                size: 100,
                 color: Colors.blue,
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'Humidity: ${provider.weather!.humidity}%',
-               style: const TextStyle(fontSize: 18),
-            ),],
-            ),
-            ),),
-       ],
-       ),
-  ),
-);
-}
-}
+              ),
 
+              const SizedBox(height: 20),
+
+              Text(
+                weather.city,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Text(
+                '${weather.temperature.toStringAsFixed(1)} °C',
+                style: const TextStyle(
+                  fontSize: 40,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Text(
+                weather.description,
+                style: const TextStyle(fontSize: 20),
+              ),
+
+              const SizedBox(height: 20),
+
+              Card(
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.water_drop,
+                    color: Colors.blue,
+                  ),
+                  title: const Text('Humidity'),
+                  trailing: Text(
+                    '${weather.humidity}%',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: weatherProvider.fetchWeather,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Refresh Weather'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:weather_app/app/routes/app_routes.dart';
 import 'package:weather_app/features/auth/presentation/providers/auth_provider.dart';
+import 'package:go_router/go_router.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -9,7 +9,6 @@ class LoginScreen extends StatefulWidget {
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
-
 class _LoginScreenState extends State<LoginScreen> {
   final usernameOrEmailController = TextEditingController();
   final passwordController = TextEditingController();
@@ -26,11 +25,8 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
-
     final authProvider = context.read<AuthProvider>();
-
     bool success;
-
     if (usernameOrEmail.contains('@')) {
       success = await authProvider.loginWithEmail(
         usernameOrEmail,
@@ -45,10 +41,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
     if (success) {
-      Navigator.pushReplacementNamed(
-        context,
-        AppRoutes.weather,
-      );
+      context.go('/weather');
+
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -68,11 +62,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (success) {
-      Navigator.pushReplacementNamed(
-        context,
-        AppRoutes.weather,
-      );
-    } else {
+      context.go('/weather');
+    }
+    else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -248,7 +240,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 20),
             TextButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/signup');
+                context.push('/signup');
               },
               child: const Text(
                 "Don't have an account? Create Account",

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
 import 'package:weather_app/features/auth/data/auth_repository.dart';
+import 'package:weather_app/features/profile/data/models/user_profile.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthRepository _authRepository = AuthRepository();
@@ -14,6 +14,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> initialize() async {
     await _authRepository.initializeGoogleSignIn();
   }
+
   Future<bool> signInWithGoogle() async {
     try {
       isLoading = true;
@@ -21,7 +22,6 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
 
       await _authRepository.signInWithGoogle();
-
       return true;
     } catch (e) {
       errorMessage = e.toString();
@@ -31,28 +31,13 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  Future<bool> createAccount(String email, String password) async {
-    try {
-      isLoading = true;
-      errorMessage = null;
-      notifyListeners();
 
-      await _authRepository.createAccount(email, password);
-
-      return true;
-    } catch (e) {
-      errorMessage = e.toString();
-      return false;
-    } finally {
-      isLoading = false;
-      notifyListeners();
-    }
-  }
   Future<bool> createAccountWithUsername(
       String username,
       String email,
-      String password,
-      ) async {
+      String password, {
+        required UserProfile profile,
+      }) async {
     try {
       isLoading = true;
       errorMessage = null;
@@ -62,6 +47,7 @@ class AuthProvider extends ChangeNotifier {
         username,
         email,
         password,
+        profile: profile,
       );
 
       return true;
@@ -73,14 +59,15 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  Future<bool> loginWithEmail(String email, String password) async {
+
+  // Create account using email and password
+  Future<bool> createAccount(String email, String password) async {
     try {
       isLoading = true;
       errorMessage = null;
       notifyListeners();
 
-      await _authRepository.loginWithEmail(email, password);
-
+      await _authRepository.createAccount(email, password);
       return true;
     } catch (e) {
       errorMessage = e.toString();
@@ -90,6 +77,26 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // Login using email and password
+  Future<bool> loginWithEmail(String email, String password) async {
+    try {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
+
+      await _authRepository.loginWithEmail(email, password);
+      return true;
+    } catch (e) {
+      errorMessage = e.toString();
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Login using username and password
   Future<bool> loginWithUsername(
       String username,
       String password,
@@ -100,7 +107,6 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
 
       await _authRepository.loginWithUsername(username, password);
-
       return true;
     } catch (e) {
       errorMessage = e.toString();
@@ -110,6 +116,8 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // Send password reset email
   Future<bool> sendPasswordResetEmail(String email) async {
     try {
       isLoading = true;
@@ -117,7 +125,6 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
 
       await _authRepository.sendPasswordResetEmail(email);
-
       return true;
     } catch (e) {
       errorMessage = e.toString();
@@ -127,9 +134,41 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // Delete complete account
+
+  Future<bool> deleteAccount({String? password}) async {
+    try {
+      isLoading = true;
+      errorMessage = null;
+
+      await _authRepository.deleteAccount(password: password);
+      return true;
+    } catch (e) {
+      errorMessage = e.toString();
+      return false;
+    } finally {
+      isLoading = false;
+    }
+  }
+
+  // Logout
   Future<void> signOut() async {
-    await _authRepository.signOut();
-    notifyListeners();
+    try {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
+
+      await _authRepository.signOut();
+    } catch (e) {
+      errorMessage = e.toString();
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
   }
 }
+
+
+
 
