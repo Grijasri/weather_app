@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:weather_app/features/auth/data/auth_repository.dart';
 import 'package:weather_app/features/calendar/data/calendar_repository.dart';
@@ -14,8 +15,17 @@ class CalendarProvider extends ChangeNotifier {
   bool isLoading = false;
   String? errorMessage;
 
-  // Load Google Calendar events
-  Future<void> fetchEvents() async {
+  DateTime? _timeMin;
+  DateTime? _timeMax;
+
+  // Load Google Calendar events for the visible calendar range
+  Future<void> fetchEvents({
+    required DateTime timeMin,
+    required DateTime timeMax,
+  }) async {
+    _timeMin = timeMin;
+    _timeMax = timeMax;
+
     try {
       isLoading = true;
       errorMessage = null;
@@ -24,15 +34,26 @@ class CalendarProvider extends ChangeNotifier {
       final accessToken =
       await _authRepository.getCalendarAccessToken();
 
-      events = await _calendarRepository.getEvents(
-        accessToken,
-      );
+      await _refreshEvents(accessToken);
     } catch (e) {
       errorMessage = e.toString();
     } finally {
       isLoading = false;
       notifyListeners();
     }
+  }
+
+  // Refresh events using the previously selected date range
+  Future<void> _refreshEvents(String accessToken) async {
+    if (_timeMin == null || _timeMax == null) {
+      return;
+    }
+
+    events = await _calendarRepository.getEvents(
+      accessToken,
+      timeMin: _timeMin!,
+      timeMax: _timeMax!,
+    );
   }
 
   // Create a new calendar event
@@ -58,7 +79,7 @@ class CalendarProvider extends ChangeNotifier {
         endTime: endTime,
       );
 
-      await fetchEvents();
+      await _refreshEvents(accessToken);
 
       return true;
     } catch (e) {
@@ -95,7 +116,7 @@ class CalendarProvider extends ChangeNotifier {
         endTime: endTime,
       );
 
-      await fetchEvents();
+      await _refreshEvents(accessToken);
 
       return true;
     } catch (e) {
@@ -124,7 +145,7 @@ class CalendarProvider extends ChangeNotifier {
         eventId: eventId,
       );
 
-      await fetchEvents();
+      await _refreshEvents(accessToken);
 
       return true;
     } catch (e) {

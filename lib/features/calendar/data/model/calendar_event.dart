@@ -13,7 +13,6 @@ class CalendarEvent {
     this.endTime,
   });
 
-  // Convert Google Calendar JSON into a Dart object
   factory CalendarEvent.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic>? start =
     json['start'] as Map<String, dynamic>?;

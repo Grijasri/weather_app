@@ -17,80 +17,105 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   bool hasFetchedEvents = false;
 
+  // Fetch events for all 42 visible calendar dates
+  Future<void> _fetchVisibleEvents() async {
+    final dates = getCalendarDates();
+
+    final startDate = DateTime(
+      dates.first.year,
+      dates.first.month,
+      dates.first.day,
+    );
+
+    final endDate = DateTime(
+      dates.last.year,
+      dates.last.month,
+      dates.last.day,
+    ).add(const Duration(days: 1));
+
+    await Provider.of<CalendarProvider>(
+      context,
+      listen: false,
+    ).fetchEvents(
+      timeMin: startDate,
+      timeMax: endDate,
+    );
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
 
     if (!hasFetchedEvents) {
       hasFetchedEvents = true;
-      Provider.of<CalendarProvider>(context, listen: false)
-          .fetchEvents();
+      _fetchVisibleEvents();
     }
   }
 
+  // Change displayed month
   void changeMonth(int amount) {
     setState(() {
       displayedMonth = DateTime(
         displayedMonth.year,
         displayedMonth.month + amount,
+        1,
       );
     });
+
+    _fetchVisibleEvents();
   }
 
+  // Check whether two dates are the same
   bool isSameDay(DateTime first, DateTime second) {
     return first.year == second.year &&
         first.month == second.month &&
         first.day == second.day;
   }
 
+  // Generate exactly 42 calendar dates
   List<DateTime> getCalendarDates() {
-    final firstDay =
-    DateTime(displayedMonth.year, displayedMonth.month, 1);
+    final firstDayOfMonth = DateTime(
+      displayedMonth.year,
+      displayedMonth.month,
+      1,
+    );
 
-    final daysInMonth =
-        DateTime(displayedMonth.year, displayedMonth.month + 1, 0).day;
+    // Sunday = 0, Monday = 1, ..., Saturday = 6
+    final startingOffset = firstDayOfMonth.weekday % 7;
 
-    final startingWeekday = firstDay.weekday % 7;
+    // Find the Sunday before or on the first day of the month
+    final calendarStart = firstDayOfMonth.subtract(
+      Duration(days: startingOffset),
+    );
 
-    final totalCells = ((startingWeekday + daysInMonth + 6) ~/ 7) * 7;
-
-    return List.generate(totalCells, (index) {
-      return DateTime(
-        displayedMonth.year,
-        displayedMonth.month,
-        index - startingWeekday + 1,
-      );
-    });
+    // Generate 6 weeks × 7 days = 42 dates
+    return List.generate(
+      42,
+          (index) => calendarStart.add(Duration(days: index)),
+    );
   }
 
-  void openAddEvent() async {
+  // Open Add Event screen
+  Future<void> openAddEvent() async {
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => const AddEventScreen(),
       ),
     );
-
-    if (mounted) {
-      Provider.of<CalendarProvider>(context, listen: false)
-          .fetchEvents();
-    }
   }
 
-  void editEvent(CalendarEvent event) async {
+  // Open Edit Event screen
+  Future<void> editEvent(CalendarEvent event) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => AddEventScreen(event: event),
       ),
     );
-
-    if (mounted) {
-      Provider.of<CalendarProvider>(context, listen: false)
-          .fetchEvents();
-    }
   }
 
+  // Delete an event
   Future<void> deleteEvent(CalendarEvent event) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -122,34 +147,92 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
   }
 
+  // Return calendar to today's date
+  void goToToday() {
+    setState(() {
+      displayedMonth = DateTime.now();
+      selectedDate = DateTime.now();
+    });
+
+    _fetchVisibleEvents();
+  }
+
+  // Select a month and year
+  Future<void> selectMonthAndYear() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: displayedMonth,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      initialDatePickerMode: DatePickerMode.year,
+    );
+
+    if (selected != null && mounted) {
+      setState(() {
+        displayedMonth = DateTime(
+          selected.year,
+          selected.month,
+          1,
+        );
+
+        selectedDate = selected;
+      });
+
+      _fetchVisibleEvents();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<CalendarProvider>(context);
+
     final dates = getCalendarDates();
 
+    // Events occurring on the selected date
     final selectedEvents = provider.events.where((event) {
-      return event.startTime != null &&
-          isSameDay(event.startTime!, selectedDate);
+      if (event.startTime == null) {
+        return false;
+      }
+
+      final start = event.startTime!;
+      final end = event.endTime ?? start;
+
+      final selected = DateTime(
+        selectedDate.year,
+        selectedDate.month,
+        selectedDate.day,
+      );
+
+      final eventStart = DateTime(
+        start.year,
+        start.month,
+        start.day,
+      );
+
+      final eventEnd = DateTime(
+        end.year,
+        end.month,
+        end.day,
+      );
+
+      return !selected.isBefore(eventStart) &&
+          !selected.isAfter(eventEnd);
     }).toList();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Calendar'),
         actions: [
+          // Today button
           IconButton(
-            onPressed: () {
-              setState(() {
-                displayedMonth = DateTime.now();
-                selectedDate = DateTime.now();
-              });
-            },
+            onPressed: goToToday,
             icon: const Icon(Icons.today),
             tooltip: 'Today',
           ),
+
+          // Refresh button
           IconButton(
-            onPressed: () {
-              provider.fetchEvents();
-            },
+            onPressed: _fetchVisibleEvents,
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
           ),
@@ -164,19 +247,31 @@ class _CalendarScreenState extends State<CalendarScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${_monthName(displayedMonth.month)} ${displayedMonth.year}',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                // Select month and year
+                InkWell(
+                  onTap: selectMonthAndYear,
+                  child: Text(
+                    '${_monthName(displayedMonth.month)} ${displayedMonth.year}',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
+
+                // Previous, Today and Next buttons
                 Row(
                   children: [
                     IconButton(
                       onPressed: () => changeMonth(-1),
                       icon: const Icon(Icons.chevron_left),
                     ),
+
+                    TextButton(
+                      onPressed: goToToday,
+                      child: const Text('Today'),
+                    ),
+
                     IconButton(
                       onPressed: () => changeMonth(1),
                       icon: const Icon(Icons.chevron_right),
@@ -190,14 +285,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
           // Weekday headings
           Row(
             children: [
-              'Sun', 'Mon', 'Tue', 'Wed',
-              'Thu', 'Fri', 'Sat'
+              'Sun',
+              'Mon',
+              'Tue',
+              'Wed',
+              'Thu',
+              'Fri',
+              'Sat',
             ].map((day) {
               return Expanded(
                 child: Center(
                   child: Text(
                     day,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -222,7 +322,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
               final date = dates[index];
 
               final isCurrentMonth =
-                  date.month == displayedMonth.month;
+                  date.month == displayedMonth.month &&
+                      date.year == displayedMonth.year;
 
               final isSelected =
               isSameDay(date, selectedDate);
@@ -230,9 +331,35 @@ class _CalendarScreenState extends State<CalendarScreen> {
               final isToday =
               isSameDay(date, DateTime.now());
 
+              // Check whether an event covers this date
               final hasEvent = provider.events.any((event) {
-                return event.startTime != null &&
-                    isSameDay(event.startTime!, date);
+                if (event.startTime == null) {
+                  return false;
+                }
+
+                final start = event.startTime!;
+                final end = event.endTime ?? start;
+
+                final currentDate = DateTime(
+                  date.year,
+                  date.month,
+                  date.day,
+                );
+
+                final eventStart = DateTime(
+                  start.year,
+                  start.month,
+                  start.day,
+                );
+
+                final eventEnd = DateTime(
+                  end.year,
+                  end.month,
+                  end.day,
+                );
+
+                return !currentDate.isBefore(eventStart) &&
+                    !currentDate.isAfter(eventEnd);
               });
 
               return GestureDetector(
@@ -248,7 +375,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ? Theme.of(context).colorScheme.primary
                         : isToday
                         ? Theme.of(context)
-                        .colorScheme.primaryContainer
+                        .colorScheme
+                        .primaryContainer
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -262,14 +390,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               ? Colors.white
                               : isCurrentMonth
                               ? Theme.of(context)
-                              .colorScheme.onSurface
+                              .colorScheme
+                              .onSurface
                               : Colors.grey,
                           fontWeight: isToday || isSelected
                               ? FontWeight.bold
                               : FontWeight.normal,
                         ),
                       ),
+
                       const SizedBox(height: 4),
+
                       if (hasEvent)
                         Container(
                           width: 5,
@@ -290,9 +421,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
           const Divider(height: 24),
 
-          // Selected date and events
+          // Selected date and events heading
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+            ),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
@@ -308,6 +441,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
           const SizedBox(height: 10),
 
+          // Display events
           Expanded(
             child: provider.isLoading
                 ? const Center(
@@ -336,7 +470,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       Icons.event,
                       color: Colors.blue,
                     ),
+
                     title: Text(event.title),
+
                     subtitle: Text(
                       event.startTime == null
                           ? 'Time not specified'
@@ -344,7 +480,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         event.startTime!,
                       ).format(context),
                     ),
-                    trailing: PopupMenuButton<String>(
+
+                    trailing:
+                    PopupMenuButton<String>(
                       onSelected: (value) {
                         if (value == 'edit') {
                           editEvent(event);
@@ -371,6 +509,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ],
       ),
 
+      // Add Event button
       floatingActionButton: FloatingActionButton(
         onPressed: openAddEvent,
         child: const Icon(Icons.add),
@@ -378,11 +517,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
+  // Get month name
   String _monthName(int month) {
     const months = [
-      'January', 'February', 'March', 'April',
-      'May', 'June', 'July', 'August',
-      'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
 
     return months[month - 1];

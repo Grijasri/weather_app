@@ -8,10 +8,15 @@ class CalendarRepository {
 
   // Fetch events and convert JSON into CalendarEvent objects
   Future<List<CalendarEvent>> getEvents(
-      String accessToken,
-      ) async {
-    final eventData =
-    await _calendarApiService.getEvents(accessToken);
+      String accessToken, {
+        required DateTime timeMin,
+        required DateTime timeMax,
+      }) async {
+    final eventData = await _calendarApiService.getEvents(
+      accessToken,
+      timeMin: timeMin,
+      timeMax: timeMax,
+    );
 
     return eventData
         .map((json) => CalendarEvent.fromJson(json))

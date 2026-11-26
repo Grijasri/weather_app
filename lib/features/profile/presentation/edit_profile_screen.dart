@@ -1,8 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:country_picker/country_picker.dart';
 import 'profile_provider.dart';
 import '../data/models/user_profile.dart';
 
@@ -22,23 +21,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final pinCodeController = TextEditingController();
   final phoneController = TextEditingController();
 
+  // Controllers for DOB and Country
+  final dateController = TextEditingController();
+  final countryController = TextEditingController();
+
   DateTime? selectedDate;
   String? selectedCountry;
 
   bool isInitialized = false;
-
-  final List<String> countries = [
-    'India',
-    'United States',
-    'United Kingdom',
-    'Canada',
-    'Australia',
-    'Germany',
-    'France',
-    'Japan',
-    'Singapore',
-    'United Arab Emirates',
-  ];
 
   @override
   void initState() {
@@ -49,6 +39,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
   }
 
+  // Load existing profile
   Future<void> loadProfile() async {
     final provider = context.read<ProfileProvider>();
 
@@ -70,12 +61,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       selectedDate = profile.dateOfBirth;
       selectedCountry = profile.country;
 
+      // Display saved DOB and country
+      dateController.text = selectedDate == null
+          ? ''
+          : '${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}';
+
+      countryController.text = selectedCountry ?? '';
+
       setState(() {
         isInitialized = true;
       });
     }
   }
 
+  // Select date of birth
   Future<void> selectDate() async {
     final date = await showDatePicker(
       context: context,
@@ -84,86 +83,57 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       lastDate: DateTime.now(),
     );
 
+    if (!mounted) return;
+
     if (date != null) {
       setState(() {
         selectedDate = date;
+
+        dateController.text =
+        '${date.day}/${date.month}/${date.year}';
       });
     }
   }
 
+  // Select country
   Future<void> selectCountry() async {
-    final country = await showDialog<String>(
+    final countries = CountryService().getAll();
+
+    countries.sort(
+          (a, b) => a.name.toLowerCase().compareTo(
+        b.name.toLowerCase(),
+      ),
+    );
+
+    final selected = await showDialog<Country>(
       context: context,
       builder: (dialogContext) {
-        final searchController = TextEditingController();
-        List<String> filteredCountries = countries;
-
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Select Country'),
-              content: SizedBox(
-                width: double.maxFinite,
-                height: 350,
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: searchController,
-                      decoration: const InputDecoration(
-                        hintText: 'Search country',
-                        prefixIcon: Icon(Icons.search),
-                      ),
-                      onChanged: (value) {
-                        setDialogState(() {
-                          filteredCountries = countries
-                              .where(
-                                (country) => country
-                                .toLowerCase()
-                                .contains(value.toLowerCase()),
-                          )
-                              .toList();
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: filteredCountries.length,
-                        itemBuilder: (context, index) {
-                          final country = filteredCountries[index];
-
-                          return ListTile(
-                            title: Text(country),
-                            onTap: () {
-                              Navigator.pop(dialogContext, country);
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+        return EditCountrySelectionDialog(
+          countries: countries,
         );
       },
     );
 
-    if (country != null) {
+    if (!mounted) return;
+
+    if (selected != null) {
       setState(() {
-        selectedCountry = country;
+        selectedCountry = selected.name;
+        countryController.text = selected.name;
       });
     }
   }
 
+  // Save updated profile
   Future<void> saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
     if (selectedDate == null || selectedCountry == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select your date of birth and country'),
+          content: Text(
+            'Please select your date of birth and country',
+          ),
         ),
       );
       return;
@@ -193,7 +163,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile updated successfully')),
+        const SnackBar(
+          content: Text('Profile updated successfully'),
+        ),
       );
 
       context.pop();
@@ -209,6 +181,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  // Reusable text field
   Widget buildField(
       String label,
       TextEditingController controller,
@@ -240,6 +213,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     cityController.dispose();
     pinCodeController.dispose();
     phoneController.dispose();
+
+    dateController.dispose();
+    countryController.dispose();
+
     super.dispose();
   }
 
@@ -249,13 +226,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     if (provider.isLoading || !isInitialized) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
       );
     }
 
-    if (provider.errorMessage != null || provider.userProfile == null) {
+    if (provider.errorMessage != null ||
+        provider.userProfile == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Edit Profile')),
+        appBar: AppBar(
+          title: const Text('Edit Profile'),
+        ),
         body: Center(
           child: Text(
             provider.errorMessage ?? 'Profile not found',
@@ -275,17 +257,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           key: _formKey,
           child: Column(
             children: [
+              // First Name
               buildField(
                 'First Name',
                 firstNameController,
                 Icons.person_outline,
               ),
+
+              // Last Name
               buildField(
                 'Last Name',
                 lastNameController,
                 Icons.person_outline,
               ),
 
+              // Email
               TextFormField(
                 initialValue: provider.userProfile!.email,
                 readOnly: true,
@@ -298,6 +284,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 15),
 
+              // Username
               TextFormField(
                 initialValue: provider.userProfile!.username,
                 readOnly: true,
@@ -310,41 +297,65 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 15),
 
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.calendar_today),
-                title: Text(
-                  selectedDate == null
-                      ? 'Select Date of Birth'
-                      : '${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}',
+              // Date of Birth
+              Padding(
+                padding: const EdgeInsets.only(bottom: 15),
+                child: TextFormField(
+                  controller: dateController,
+                  readOnly: true,
+                  onTap: selectDate,
+                  decoration: const InputDecoration(
+                    labelText: 'Date of Birth',
+                    prefixIcon: Icon(Icons.calendar_today),
+                    suffixIcon: Icon(Icons.edit_calendar),
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (selectedDate == null) {
+                      return 'Please select your date of birth';
+                    }
+                    return null;
+                  },
                 ),
-                trailing: const Icon(Icons.edit_calendar),
-                onTap: selectDate,
               ),
 
-              const Divider(),
-
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.public),
-                title: Text(selectedCountry ?? 'Select Country'),
-                trailing: const Icon(Icons.arrow_drop_down),
-                onTap: selectCountry,
+              // Country
+              Padding(
+                padding: const EdgeInsets.only(bottom: 15),
+                child: TextFormField(
+                  controller: countryController,
+                  readOnly: true,
+                  onTap: selectCountry,
+                  decoration: const InputDecoration(
+                    labelText: 'Country',
+                    prefixIcon: Icon(Icons.public),
+                    suffixIcon: Icon(Icons.arrow_drop_down),
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    if (selectedCountry == null) {
+                      return 'Please select your country';
+                    }
+                    return null;
+                  },
+                ),
               ),
 
-              const Divider(),
-              const SizedBox(height: 15),
-
+              // City
               buildField(
                 'City',
                 cityController,
                 Icons.location_city,
               ),
+
+              // PIN Code
               buildField(
                 'PIN Code',
                 pinCodeController,
                 Icons.pin,
               ),
+
+              // Phone Number
               buildField(
                 'Phone Number',
                 phoneController,
@@ -353,15 +364,107 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 20),
 
+              // Save Changes
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: provider.isLoading ? null : saveProfile,
+                  onPressed:
+                  provider.isLoading ? null : saveProfile,
                   child: const Text('Save Changes'),
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// Country selection dialog
+class EditCountrySelectionDialog extends StatefulWidget {
+  final List<Country> countries;
+
+  const EditCountrySelectionDialog({
+    super.key,
+    required this.countries,
+  });
+
+  @override
+  State<EditCountrySelectionDialog> createState() =>
+      _EditCountrySelectionDialogState();
+}
+
+class _EditCountrySelectionDialogState
+    extends State<EditCountrySelectionDialog> {
+  final TextEditingController searchController =
+  TextEditingController();
+
+  List<Country> filteredCountries = [];
+
+  @override
+  void initState() {
+    super.initState();
+
+    filteredCountries = widget.countries;
+  }
+
+  // Search countries
+  void searchCountries(String value) {
+    setState(() {
+      filteredCountries = widget.countries.where((country) {
+        return country.name.toLowerCase().contains(
+          value.toLowerCase(),
+        );
+      }).toList();
+    });
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Select Country'),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: MediaQuery.sizeOf(context).height * 0.55,
+        child: Column(
+          children: [
+            // Search field
+            TextField(
+              controller: searchController,
+              decoration: const InputDecoration(
+                hintText: 'Search country',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: searchCountries,
+            ),
+
+            const SizedBox(height: 12),
+
+            // Country list
+            Expanded(
+              child: ListView.builder(
+                itemCount: filteredCountries.length,
+                itemBuilder: (context, index) {
+                  final country = filteredCountries[index];
+
+                  return ListTile(
+                    title: Text(country.name),
+                    onTap: () {
+                      Navigator.of(context).pop(country);
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

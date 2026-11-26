@@ -8,7 +8,8 @@ class AuthRepository {
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Initialize Google Sign-In
+  static GoogleSignInAccount? _signedInGoogleUser;
+
   Future<void> initializeGoogleSignIn() async {
     await _googleSignIn.initialize(
       serverClientId:
@@ -16,7 +17,6 @@ class AuthRepository {
     );
   }
 
-  // Create account with email and password
   Future<UserCredential> createAccount(
       String email,
       String password,
@@ -26,8 +26,6 @@ class AuthRepository {
       password: password,
     );
   }
-
-  // Create account with username and complete profile
   Future<UserCredential> createAccountWithUsername(
       String username,
       String email,
@@ -113,6 +111,9 @@ class AuthRepository {
   Future<UserCredential> signInWithGoogle() async {
     final googleUser = await _googleSignIn.authenticate();
 
+    // Save the Google account for Calendar API requests.
+    _signedInGoogleUser = googleUser;
+
     final googleAuth = googleUser.authentication;
 
     final credential = GoogleAuthProvider.credential(
@@ -138,19 +139,43 @@ class AuthRepository {
       'https://www.googleapis.com/auth/calendar.events',
     ];
 
-    final googleUser = await _googleSignIn.authenticate();
+    GoogleSignInAccount? googleUser = _signedInGoogleUser;
 
+    // If the account is not cached, try restoring it silently.
+    if (googleUser == null) {
+      final lightweightAttempt =
+      _googleSignIn.attemptLightweightAuthentication();
+
+      if (lightweightAttempt != null) {
+        googleUser = await lightweightAttempt;
+        _signedInGoogleUser = googleUser;
+      }
+    }
+
+    if (googleUser == null) {
+      throw Exception(
+        'Google account not available. Please sign in with Google again.',
+      );
+    }
+
+    // Check whether Calendar permission was already granted.
     final authorization =
     await googleUser.authorizationClient.authorizationForScopes(
       scopes,
     );
 
-    final finalAuthorization = authorization ??
-        await googleUser.authorizationClient.authorizeScopes(
-          scopes,
-        );
+    // Reuse the existing access token.
+    if (authorization != null) {
+      return authorization.accessToken;
+    }
 
-    return finalAuthorization.accessToken;
+    // Request permission only if it has not already been granted.
+    final newAuthorization =
+    await googleUser.authorizationClient.authorizeScopes(
+      scopes,
+    );
+
+    return newAuthorization.accessToken;
   }
 
   // Delete account
@@ -163,7 +188,6 @@ class AuthRepository {
 
     final uid = user.uid;
 
-    // Check the sign-in provider
     final isGoogleUser = user.providerData.any(
           (provider) => provider.providerId == 'google.com',
     );
@@ -171,6 +195,8 @@ class AuthRepository {
     // Reauthenticate the user
     if (isGoogleUser) {
       final googleUser = await _googleSignIn.authenticate();
+
+      _signedInGoogleUser = googleUser;
 
       final googleAuth = googleUser.authentication;
 
@@ -240,6 +266,7 @@ class AuthRepository {
     // Sign out of Google if applicable
     if (isGoogleUser) {
       await _googleSignIn.signOut();
+      _signedInGoogleUser = null;
     }
   }
 
@@ -247,9 +274,12 @@ class AuthRepository {
   Future<void> signOut() async {
     await _firebaseAuth.signOut();
     await _googleSignIn.signOut();
+
+    // Clear cached Google account
+    _signedInGoogleUser = null;
   }
 
-  // Get current user
+  // Current Firebase user
   User? get currentUser => _firebaseAuth.currentUser;
 
   // Listen to authentication changes

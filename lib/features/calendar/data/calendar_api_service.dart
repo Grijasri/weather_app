@@ -5,38 +5,59 @@ class CalendarApiService {
   static const String _baseUrl =
       'https://www.googleapis.com/calendar/v3';
 
-  // Fetch upcoming Google Calendar events
+  // Fetch Google Calendar events within a date range
   Future<List<Map<String, dynamic>>> getEvents(
-      String accessToken,
-      ) async {
-    final url = Uri.parse(
-      '$_baseUrl/calendars/primary/events',
-    ).replace(queryParameters: {
-      'maxResults': '20',
-      'orderBy': 'startTime',
-      'singleEvents': 'true',
-      'timeMin': DateTime.now().toUtc().toIso8601String(),
-    });
+      String accessToken, {
+        required DateTime timeMin,
+        required DateTime timeMax,
+      }) async {
+    final List<Map<String, dynamic>> allEvents = [];
 
-    final response = await http.get(
-      url,
-      headers: {
-        'Authorization': 'Bearer $accessToken',
-        'Content-Type': 'application/json',
-      },
-    );
+    String? pageToken;
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
+    do {
+      final queryParameters = <String, String>{
+        'maxResults': '2500',
+        'orderBy': 'startTime',
+        'singleEvents': 'true',
+        'timeMin': timeMin.toUtc().toIso8601String(),
+        'timeMax': timeMax.toUtc().toIso8601String(),
+      };
 
-      final List events = data['items'] ?? [];
+      if (pageToken != null) {
+        queryParameters['pageToken'] = pageToken;
+      }
 
-      return events.cast<Map<String, dynamic>>();
-    } else {
-      throw Exception(
-        'Failed to fetch events: ${response.body}',
+      final url = Uri.parse(
+        '$_baseUrl/calendars/primary/events',
+      ).replace(queryParameters: queryParameters);
+
+      final response = await http.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+          'Content-Type': 'application/json',
+        },
       );
-    }
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        final List events = data['items'] ?? [];
+
+        allEvents.addAll(
+          events.cast<Map<String, dynamic>>(),
+        );
+
+        pageToken = data['nextPageToken'];
+      } else {
+        throw Exception(
+          'Failed to fetch events: ${response.body}',
+        );
+      }
+    } while (pageToken != null);
+
+    return allEvents;
   }
 
   // Create a new Google Calendar event
