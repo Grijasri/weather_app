@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:country_picker/country_picker.dart';
+import 'package:weather_app/core/utils/validator.dart';
 import 'profile_provider.dart';
 import '../data/models/user_profile.dart';
 
@@ -9,7 +10,8 @@ class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
   @override
-  State<EditProfileScreen> createState() => _EditProfileScreenState();
+  State<EditProfileScreen> createState() =>
+      _EditProfileScreenState();
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
@@ -21,7 +23,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final pinCodeController = TextEditingController();
   final phoneController = TextEditingController();
 
-  // Controllers for DOB and Country
   final dateController = TextEditingController();
   final countryController = TextEditingController();
 
@@ -29,6 +30,32 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String? selectedCountry;
 
   bool isInitialized = false;
+
+  // City suggestions
+  final List<String> cities = [
+    'Chennai',
+    'Coimbatore',
+    'Madurai',
+    'Tiruchirappalli',
+    'Salem',
+    'Tirunelveli',
+    'Vellore',
+    'Erode',
+    'Thanjavur',
+    'Bengaluru',
+    'Mumbai',
+    'Delhi',
+    'Hyderabad',
+    'Kolkata',
+    'Pune',
+    'Ahmedabad',
+    'Kochi',
+    'Mysuru',
+    'New York',
+    'London',
+    'Singapore',
+    'Sydney',
+  ];
 
   @override
   void initState() {
@@ -61,7 +88,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       selectedDate = profile.dateOfBirth;
       selectedCountry = profile.country;
 
-      // Display saved DOB and country
       dateController.text = selectedDate == null
           ? ''
           : '${selectedDate!.day}/${selectedDate!.month}/${selectedDate!.year}';
@@ -88,10 +114,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (date != null) {
       setState(() {
         selectedDate = date;
-
         dateController.text =
         '${date.day}/${date.month}/${date.year}';
       });
+
+      _formKey.currentState?.validate();
     }
   }
 
@@ -121,6 +148,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         selectedCountry = selected.name;
         countryController.text = selected.name;
       });
+
+      _formKey.currentState?.validate();
     }
   }
 
@@ -129,17 +158,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     if (selectedDate == null || selectedCountry == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please select your date of birth and country',
-          ),
-        ),
-      );
       return;
     }
 
-    final oldProfile = context.read<ProfileProvider>().userProfile;
+    final oldProfile =
+        context.read<ProfileProvider>().userProfile;
 
     if (oldProfile == null) return;
 
@@ -181,26 +204,73 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  // Reusable text field
+  // Reusable text field with custom validator
   Widget buildField(
       String label,
       TextEditingController controller,
-      IconData icon,
-      ) {
+      IconData icon, {
+        required String? Function(String?) validator,
+        TextInputType keyboardType = TextInputType.text,
+      }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 15),
       child: TextFormField(
         controller: controller,
+        keyboardType: keyboardType,
         decoration: InputDecoration(
           labelText: label,
           prefixIcon: Icon(icon),
           border: const OutlineInputBorder(),
         ),
-        validator: (value) {
-          if (value == null || value.trim().isEmpty) {
-            return 'Please enter $label';
+        validator: validator,
+      ),
+    );
+  }
+
+  // Searchable city field with free text entry
+  Widget buildCityField() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Autocomplete<String>(
+        initialValue: TextEditingValue(
+          text: cityController.text,
+        ),
+
+        optionsBuilder: (TextEditingValue value) {
+          if (value.text.isEmpty) {
+            return const Iterable<String>.empty();
           }
-          return null;
+
+          return cities.where(
+                (city) => city.toLowerCase().contains(
+              value.text.toLowerCase(),
+            ),
+          );
+        },
+
+        onSelected: (String selectedCity) {
+          cityController.text = selectedCity;
+        },
+
+        fieldViewBuilder: (
+            context,
+            textEditingController,
+            focusNode,
+            onFieldSubmitted,
+            ) {
+          return TextFormField(
+            controller: textEditingController,
+            focusNode: focusNode,
+            decoration: const InputDecoration(
+              labelText: 'City',
+              prefixIcon: Icon(Icons.location_city),
+              border: OutlineInputBorder(),
+            ),
+            validator: AppValidators.validateCity,
+            onChanged: (value) {
+              cityController.text = value;
+            },
+          );
         },
       ),
     );
@@ -255,6 +325,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         padding: const EdgeInsets.all(20),
         child: Form(
           key: _formKey,
+          autovalidateMode:
+          AutovalidateMode.onUserInteraction,
           child: Column(
             children: [
               // First Name
@@ -262,6 +334,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 'First Name',
                 firstNameController,
                 Icons.person_outline,
+                validator: AppValidators.validateName,
               ),
 
               // Last Name
@@ -269,6 +342,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 'Last Name',
                 lastNameController,
                 Icons.person_outline,
+                validator: AppValidators.validateName,
               ),
 
               // Email
@@ -341,18 +415,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
 
-              // City
-              buildField(
-                'City',
-                cityController,
-                Icons.location_city,
-              ),
+              // City - Searchable autocomplete
+              buildCityField(),
 
               // PIN Code
               buildField(
                 'PIN Code',
                 pinCodeController,
                 Icons.pin,
+                keyboardType: TextInputType.number,
+                validator: AppValidators.validatePinCode,
               ),
 
               // Phone Number
@@ -360,6 +432,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 'Phone Number',
                 phoneController,
                 Icons.phone,
+                keyboardType: TextInputType.phone,
+                validator: AppValidators.validatePhone,
               ),
 
               const SizedBox(height: 20),
