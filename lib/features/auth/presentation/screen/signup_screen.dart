@@ -56,7 +56,6 @@ class _SignupScreenState extends State<SignupScreen> {
     'Sydney',
   ];
 
-  // Date selection
   Future<void> selectDate() async {
     final pickedDate = await showDatePicker(
       context: context,
@@ -74,7 +73,6 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
-  // Country selection
   Future<void> selectCountry() async {
     final countries = CountryService().getAll();
 
@@ -103,7 +101,6 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
-  // Create account
   Future<void> createAccount() async {
     if (!formKey.currentState!.validate()) {
       return;
@@ -204,7 +201,6 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  // Searchable city field with free text entry
   Widget buildCityField() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -352,7 +348,6 @@ class _SignupScreenState extends State<SignupScreen> {
                 },
               ),
 
-              // Date of birth
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: TextFormField(
@@ -373,7 +368,6 @@ class _SignupScreenState extends State<SignupScreen> {
                 ),
               ),
 
-              // Country
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: TextFormField(
@@ -394,7 +388,6 @@ class _SignupScreenState extends State<SignupScreen> {
                 ),
               ),
 
-              // City autocomplete
               buildCityField(),
 
               buildTextField(
@@ -431,8 +424,6 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 }
-
-// Country selection dialog
 class CountrySelectionDialog extends StatefulWidget {
   final List<Country> countries;
 

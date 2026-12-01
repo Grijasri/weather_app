@@ -59,8 +59,6 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-  // Create account using email and password
   Future<bool> createAccount(String email, String password) async {
     try {
       isLoading = true;
@@ -78,7 +76,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // Login using email and password
   Future<bool> loginWithEmail(String email, String password) async {
     try {
       isLoading = true;
@@ -95,8 +92,6 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-  // Login using username and password
   Future<bool> loginWithUsername(
       String username,
       String password,
@@ -117,7 +112,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // Send password reset email
   Future<bool> sendPasswordResetEmail(String email) async {
     try {
       isLoading = true;
@@ -135,8 +129,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // Delete complete account
-
   Future<bool> deleteAccount({String? password}) async {
     try {
       isLoading = true;
@@ -152,7 +144,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // Logout
   Future<void> signOut() async {
     try {
       isLoading = true;

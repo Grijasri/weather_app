@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -19,10 +18,46 @@ class _WeatherScreenState extends State<WeatherScreen> {
     super.initState();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<WeatherProvider>().fetchWeather();
+      if (mounted) {
+        context.read<WeatherProvider>().fetchWeather();
+      }
     });
   }
 
+  // Show logout confirmation dialog
+  Future<void> confirmLogout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Confirm Logout'),
+          content: const Text(
+            'Are you sure you want to log out?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Log Out'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLogout == true && mounted) {
+      await logout();
+    }
+  }
+
+  // Perform logout
   Future<void> logout() async {
     await context.read<AuthProvider>().signOut();
 
@@ -41,7 +76,6 @@ class _WeatherScreenState extends State<WeatherScreen> {
         title: const Text('Weather App'),
         centerTitle: true,
         actions: [
-
           // Google Calendar navigation
           IconButton(
             tooltip: 'Google Calendar',
@@ -65,11 +99,11 @@ class _WeatherScreenState extends State<WeatherScreen> {
             },
           ),
 
-          // Logout
+          // Logout with confirmation
           IconButton(
             tooltip: 'Logout',
             icon: const Icon(Icons.logout),
-            onPressed: logout,
+            onPressed: confirmLogout,
           ),
         ],
       ),

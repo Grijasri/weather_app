@@ -1,4 +1,3 @@
-
 import 'package:weather_app/features/calendar/data/calendar_api_service.dart';
 import 'package:weather_app/features/calendar/data/model/calendar_event.dart';
 

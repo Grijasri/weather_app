@@ -145,7 +145,6 @@ class _AddEventScreenState extends State<AddEventScreen> {
     bool success;
 
     if (isEditing) {
-      // Update existing event
       success = await provider.updateEvent(
         eventId: widget.event!.id,
         title: _titleController.text.trim(),
@@ -154,7 +153,6 @@ class _AddEventScreenState extends State<AddEventScreen> {
         endTime: endTime,
       );
     } else {
-      // Create new event
       success = await provider.createEvent(
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),

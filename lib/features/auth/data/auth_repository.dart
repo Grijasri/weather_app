@@ -107,7 +107,6 @@ class AuthRepository {
     );
   }
 
-  // Sign in with Google
   Future<UserCredential> signInWithGoogle() async {
     final googleUser = await _googleSignIn.authenticate();
 
@@ -141,7 +140,6 @@ class AuthRepository {
 
     GoogleSignInAccount? googleUser = _signedInGoogleUser;
 
-    // If the account is not cached, try restoring it silently.
     if (googleUser == null) {
       final lightweightAttempt =
       _googleSignIn.attemptLightweightAuthentication();
@@ -157,8 +155,6 @@ class AuthRepository {
         'Google account not available. Please sign in with Google again.',
       );
     }
-
-    // Check whether Calendar permission was already granted.
     final authorization =
     await googleUser.authorizationClient.authorizationForScopes(
       scopes,
@@ -178,7 +174,6 @@ class AuthRepository {
     return newAuthorization.accessToken;
   }
 
-  // Delete account
   Future<void> deleteAccount({String? password}) async {
     final user = _firebaseAuth.currentUser;
 

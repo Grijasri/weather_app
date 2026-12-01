@@ -80,7 +80,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       1,
     );
 
-    // Sunday = 0, Monday = 1, ..., Saturday = 6
     final startingOffset = firstDayOfMonth.weekday % 7;
 
     // Find the Sunday before or on the first day of the month
@@ -88,7 +87,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       Duration(days: startingOffset),
     );
 
-    // Generate 6 weeks × 7 days = 42 dates
     return List.generate(
       42,
           (index) => calendarStart.add(Duration(days: index)),

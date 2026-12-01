@@ -8,7 +8,7 @@ class AppValidators {
 
   static final RegExp phoneRegex = RegExp(r'^[1-9][0-9]{9}$');
 
-  static final RegExp pinCodeRegex = RegExp(r'^[1-9][0-9]{5}$');
+  static final RegExp pinCodeRegex = RegExp(r'^[0-9]{6}$');
 
   static final RegExp cityRegex = RegExp(r'^[A-Za-z]+(?: [A-Za-z]+)*$');
 
